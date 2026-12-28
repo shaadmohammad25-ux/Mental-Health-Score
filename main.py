@@ -1,13 +1,17 @@
+from pathlib import Path
 import joblib
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from typing import Literal
 
 
+BASE_DIR = Path(__file__).resolve().parent
+
 # Load your existing ML model
-model = joblib.load("Mental_Health_Model.pkl")
+model = joblib.load(BASE_DIR / "Mental_Health_Model.pkl")
 
 app = FastAPI()
 app.add_middleware(
@@ -95,20 +99,35 @@ top_contries = [
 
 @app.get("/")
 def read_root():
-    return {
-        "message": "Welcome to the Mental Health Prediction API"
-    }
+    return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/index.html")
+def serve_index():
+    return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/style.css")
+def serve_style():
+    return FileResponse(BASE_DIR / "style.css")
+
+
+@app.get("/script.js")
+def serve_script():
+    return FileResponse(BASE_DIR / "script.js")
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
 
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict(input_data: InputData):
 
     # Group countries exactly as in your ML project
-    country_group = (
-        input_data.Country
-        if input_data.Country in top_contries
-        else 'Other'
-    )
+    country = input_data.Country.strip()
+    country_group = country if country in top_contries else 'Other'
 
     # Create input DataFrame using ONLY training features
     input_row = pd.DataFrame([{
